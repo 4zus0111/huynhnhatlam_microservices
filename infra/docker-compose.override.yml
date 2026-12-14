@@ -1,0 +1,19 @@
+# DEV ONLY: publishes business-service ports for Swagger UI and debugging.
+# Docker Compose merges this file automatically. NEVER use it in production
+# (run `docker compose -f docker-compose.yml up` there).
+services:
+  identity-service:
+    ports:
+      - "8081:8081"
+  property-service:
+    ports:
+      - "8082:8082"
+  rental-service:
+    ports:
+      - "8083:8083"
+  billing-service:
+    ports:
+      - "8084:8084"
+  notification-service:
+    ports:
+      - "8085:8085"

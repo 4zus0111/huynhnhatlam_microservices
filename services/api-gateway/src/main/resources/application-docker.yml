@@ -1,0 +1,7 @@
+bhms:
+  services:
+    identity-url: http://identity-service:8081
+    property-url: http://property-service:8082
+    rental-url: http://rental-service:8083
+    billing-url: http://billing-service:8084
+    notification-url: http://notification-service:8085

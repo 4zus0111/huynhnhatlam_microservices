@@ -1,0 +1,63 @@
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          default-filters:
+            - DedupeResponseHeader=X-Request-Id, RETAIN_FIRST
+          globalcors:
+            cors-configurations:
+              '[/**]':
+                allowed-origins: ${FRONTEND_BASE_URL:http://localhost:3000}
+                allowed-methods: [GET, POST, PUT, PATCH, DELETE, OPTIONS]
+                allowed-headers: [Authorization, Content-Type]
+                exposed-headers: [X-Request-Id, Content-Disposition]
+                max-age: 3600
+          routes:
+            - id: identity-service
+              uri: ${bhms.services.identity-url}
+              predicates:
+                - Path=/api/v1/auth/**,/api/v1/users/**,/api/v1/media/**
+            - id: property-service
+              uri: ${bhms.services.property-url}
+              predicates:
+                - Path=/api/v1/properties/**,/api/v1/rooms/**,/api/v1/amenities/**
+            - id: rental-service
+              uri: ${bhms.services.rental-url}
+              predicates:
+                - Path=/api/v1/tenants/**,/api/v1/contracts/**,/api/v1/incidents/**
+            - id: billing-service
+              uri: ${bhms.services.billing-url}
+              predicates:
+                - Path=/api/v1/meter-readings/**,/api/v1/invoices/**,/api/v1/payments/**,/api/v1/reports/**
+            - id: notification-service
+              uri: ${bhms.services.notification-url}
+              predicates:
+                - Path=/api/v1/notifications/**
+
+# Downstream targets. Default profile = run from the IDE; `docker` profile overrides with Compose DNS names.
+# /internal/** is intentionally NOT routed.
+bhms:
+  jwt:
+    secret: ${JWT_SECRET:}
+  services:
+    identity-url: http://localhost:8081
+    property-url: http://localhost:8082
+    rental-url: http://localhost:8083
+    billing-url: http://localhost:8084
+    notification-url: http://localhost:8085
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+logging:
+  pattern:
+    level: "%5p [%X{traceId:-}]"

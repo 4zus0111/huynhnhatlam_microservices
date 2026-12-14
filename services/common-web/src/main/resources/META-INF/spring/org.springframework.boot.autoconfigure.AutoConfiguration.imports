@@ -1,0 +1,3 @@
+com.bhms.common.web.config.CommonWebAutoConfiguration
+com.bhms.common.web.config.CommonWebJpaAutoConfiguration
+com.bhms.common.web.config.CommonWebFeignAutoConfiguration

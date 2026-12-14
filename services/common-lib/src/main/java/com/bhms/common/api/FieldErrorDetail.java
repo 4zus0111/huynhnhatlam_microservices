@@ -1,0 +1,4 @@
+package com.bhms.common.api;
+
+/** A single field-level validation message. */
+public record FieldErrorDetail(String field, String message) {}

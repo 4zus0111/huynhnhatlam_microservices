@@ -1,0 +1,20 @@
+spring:
+  application:
+    name: billing-service
+
+server:
+  port: 8084
+
+bhms:
+  internal:
+    api-key: ${INTERNAL_API_KEY:}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+logging:
+  pattern:
+    level: "%5p [%X{traceId:-}]"
