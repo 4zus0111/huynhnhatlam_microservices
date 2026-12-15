@@ -64,6 +64,16 @@ public class ContractController {
     return ApiResponses.ok(contractService.update(id, request));
   }
 
+  @PostMapping("/{id}/activate")
+  public ApiResponse<ContractResponse> activate(@PathVariable UUID id) {
+    return ApiResponses.ok(contractService.activate(id));
+  }
+
+  @PostMapping("/{id}/terminate")
+  public ApiResponse<ContractResponse> terminate(@PathVariable UUID id) {
+    return ApiResponses.ok(contractService.terminate(id));
+  }
+
   @GetMapping("/rooms/{roomId}/availability")
   public ApiResponse<RoomAvailabilityResponse> roomAvailability(@PathVariable UUID roomId) {
     return ApiResponses.ok(contractService.checkRoomAvailability(roomId));

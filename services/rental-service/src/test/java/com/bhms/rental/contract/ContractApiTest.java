@@ -230,4 +230,47 @@ class ContractApiTest extends IntegrationTest {
         .andExpect(status().isConflict())
         .andExpect(jsonPath("$.error.code").value("TENANT_HAS_OPEN_CONTRACT"));
   }
+
+  @Test
+  void activateThenTerminate_updatesContractStatus() throws Exception {
+    roomIs("AVAILABLE");
+    String contractId = createContract(createTenant("012345678901"), "2026-04-01", "2027-03-31");
+
+    mockMvc
+        .perform(asAdmin(post("/api/v1/contracts/" + contractId + "/activate")))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.status").value("ACTIVE"));
+    org.mockito.Mockito.verify(propertyGateway).changeRoomStatus(roomId, "AVAILABLE", "OCCUPIED");
+
+    mockMvc
+        .perform(asAdmin(post("/api/v1/contracts/" + contractId + "/terminate")))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.status").value("TERMINATED"));
+    org.mockito.Mockito.verify(propertyGateway).changeRoomStatus(roomId, "OCCUPIED", "AVAILABLE");
+  }
+
+  @Test
+  void activate_twice_returns409() throws Exception {
+    roomIs("AVAILABLE");
+    String contractId = createContract(createTenant("012345678901"), "2026-04-01", "2027-03-31");
+    mockMvc
+        .perform(asAdmin(post("/api/v1/contracts/" + contractId + "/activate")))
+        .andExpect(status().isOk());
+
+    mockMvc
+        .perform(asAdmin(post("/api/v1/contracts/" + contractId + "/activate")))
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.error.code").value("CONTRACT_INVALID_STATE"));
+  }
+
+  @Test
+  void terminate_draftContract_returns409() throws Exception {
+    roomIs("AVAILABLE");
+    String contractId = createContract(createTenant("012345678901"), "2026-04-01", "2027-03-31");
+
+    mockMvc
+        .perform(asAdmin(post("/api/v1/contracts/" + contractId + "/terminate")))
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.error.code").value("CONTRACT_INVALID_STATE"));
+  }
 }

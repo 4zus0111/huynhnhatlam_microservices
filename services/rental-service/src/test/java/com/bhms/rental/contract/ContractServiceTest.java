@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -13,6 +14,7 @@ import com.bhms.rental.client.PropertyGateway;
 import com.bhms.rental.client.dto.PropertyRoomView;
 import com.bhms.rental.contract.dto.CreateContractRequest;
 import com.bhms.rental.exception.RentalErrorCode;
+import com.bhms.rental.tenant.Tenant;
 import com.bhms.rental.tenant.TenantRepository;
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -143,5 +145,95 @@ class ContractServiceTest {
         new BigDecimal("1800000"),
         2,
         status);
+  }
+
+  private Contract contract(UUID roomId, ContractStatus status) {
+    Tenant tenant = new Tenant();
+    tenant.setFullName("Nguyen Van A");
+    Contract contract = new Contract();
+    contract.setRoomId(roomId);
+    contract.setStatus(status);
+    contract.setPrimaryTenant(tenant);
+    return contract;
+  }
+
+  private static void assertCode(Throwable thrown, RentalErrorCode code) {
+    assertThat(thrown)
+        .isInstanceOfSatisfying(
+            BusinessException.class, e -> assertThat(e.errorCode()).isEqualTo(code));
+  }
+
+  @Test
+  void activate_draftContract_occupiesRoomThenActivates() {
+    UUID id = UUID.randomUUID();
+    UUID roomId = UUID.randomUUID();
+    when(contractRepository.findWithTenantById(id))
+        .thenReturn(java.util.Optional.of(contract(roomId, ContractStatus.DRAFT)));
+    when(contractRepository.transitionStatus(id, ContractStatus.DRAFT, ContractStatus.ACTIVE))
+        .thenReturn(1);
+
+    service.activate(id);
+
+    var order = org.mockito.Mockito.inOrder(gateway, contractRepository);
+    order.verify(gateway).changeRoomStatus(roomId, "AVAILABLE", "OCCUPIED");
+    order.verify(contractRepository)
+        .transitionStatus(id, ContractStatus.DRAFT, ContractStatus.ACTIVE);
+  }
+
+  @Test
+  void activate_notDraft_throwsInvalidStateWithoutCallingProperty() {
+    UUID id = UUID.randomUUID();
+    when(contractRepository.findWithTenantById(id))
+        .thenReturn(java.util.Optional.of(contract(UUID.randomUUID(), ContractStatus.ACTIVE)));
+
+    assertThatThrownBy(() -> service.activate(id))
+        .satisfies(t -> assertCode(t, RentalErrorCode.CONTRACT_INVALID_STATE));
+    verify(gateway, never()).changeRoomStatus(any(), any(), any());
+  }
+
+  @Test
+  void activate_roomAlreadyTaken_leavesContractUntouched() {
+    UUID id = UUID.randomUUID();
+    UUID roomId = UUID.randomUUID();
+    when(contractRepository.findWithTenantById(id))
+        .thenReturn(java.util.Optional.of(contract(roomId, ContractStatus.DRAFT)));
+    doThrow(new BusinessException(RentalErrorCode.ROOM_NOT_AVAILABLE))
+        .when(gateway)
+        .changeRoomStatus(roomId, "AVAILABLE", "OCCUPIED");
+
+    assertThatThrownBy(() -> service.activate(id))
+        .satisfies(t -> assertCode(t, RentalErrorCode.ROOM_NOT_AVAILABLE));
+    verify(contractRepository, never()).transitionStatus(any(), any(), any());
+  }
+
+  @Test
+  void activate_contractChangedMeanwhile_releasesTheRoom() {
+    UUID id = UUID.randomUUID();
+    UUID roomId = UUID.randomUUID();
+    when(contractRepository.findWithTenantById(id))
+        .thenReturn(java.util.Optional.of(contract(roomId, ContractStatus.DRAFT)));
+    when(contractRepository.transitionStatus(id, ContractStatus.DRAFT, ContractStatus.ACTIVE))
+        .thenReturn(0);
+
+    assertThatThrownBy(() -> service.activate(id))
+        .satisfies(t -> assertCode(t, RentalErrorCode.CONTRACT_INVALID_STATE));
+    verify(gateway).changeRoomStatus(roomId, "OCCUPIED", "AVAILABLE");
+  }
+
+  @Test
+  void terminate_roomCannotBeFreed_putsContractBackToActive() {
+    UUID id = UUID.randomUUID();
+    UUID roomId = UUID.randomUUID();
+    when(contractRepository.findWithTenantById(id))
+        .thenReturn(java.util.Optional.of(contract(roomId, ContractStatus.ACTIVE)));
+    when(contractRepository.transitionStatus(id, ContractStatus.ACTIVE, ContractStatus.TERMINATED))
+        .thenReturn(1);
+    doThrow(new BusinessException(com.bhms.common.error.CommonErrorCode.DOWNSTREAM_UNAVAILABLE))
+        .when(gateway)
+        .changeRoomStatus(roomId, "OCCUPIED", "AVAILABLE");
+
+    assertThatThrownBy(() -> service.terminate(id)).isInstanceOf(BusinessException.class);
+    verify(contractRepository)
+        .transitionStatus(id, ContractStatus.TERMINATED, ContractStatus.ACTIVE);
   }
 }

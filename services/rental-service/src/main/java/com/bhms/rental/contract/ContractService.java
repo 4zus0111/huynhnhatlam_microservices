@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
@@ -30,6 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
  * Contract use cases. {@link #create} is deliberately not transactional: it calls
  * property-service first and only then persists (no remote call inside a transaction).
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ContractService {
@@ -144,6 +146,60 @@ public class ContractService {
     }
     if (request.terms() != null) contract.setTerms(request.terms());
     return ContractResponse.from(contract);
+  }
+
+  /**
+   * DRAFT -> ACTIVE. Occupies the room in property-service first (compare-and-set AVAILABLE ->
+   * OCCUPIED), then flips the contract; if that fails the room is released again.
+   */
+  public ContractResponse activate(UUID id) {
+    Contract contract = getEntity(id);
+    requireStatus(contract, ContractStatus.DRAFT);
+    propertyGateway.changeRoomStatus(contract.getRoomId(), "AVAILABLE", "OCCUPIED");
+    try {
+      requireTransition(id, ContractStatus.DRAFT, ContractStatus.ACTIVE);
+    } catch (RuntimeException ex) {
+      releaseQuietly(contract.getRoomId());
+      throw ex;
+    }
+    return get(id);
+  }
+
+  /**
+   * ACTIVE -> TERMINATED. Ends the contract, then frees the room; if the room cannot be freed the
+   * contract is put back to ACTIVE so both services stay consistent.
+   */
+  public ContractResponse terminate(UUID id) {
+    Contract contract = getEntity(id);
+    requireStatus(contract, ContractStatus.ACTIVE);
+    requireTransition(id, ContractStatus.ACTIVE, ContractStatus.TERMINATED);
+    try {
+      propertyGateway.changeRoomStatus(contract.getRoomId(), "OCCUPIED", "AVAILABLE");
+    } catch (RuntimeException ex) {
+      contractRepository.transitionStatus(id, ContractStatus.TERMINATED, ContractStatus.ACTIVE);
+      throw ex;
+    }
+    return get(id);
+  }
+
+  private void requireStatus(Contract contract, ContractStatus expected) {
+    if (contract.getStatus() != expected) {
+      throw new BusinessException(RentalErrorCode.CONTRACT_INVALID_STATE);
+    }
+  }
+
+  private void requireTransition(UUID id, ContractStatus from, ContractStatus to) {
+    if (contractRepository.transitionStatus(id, from, to) != 1) {
+      throw new BusinessException(RentalErrorCode.CONTRACT_INVALID_STATE);
+    }
+  }
+
+  private void releaseQuietly(UUID roomId) {
+    try {
+      propertyGateway.changeRoomStatus(roomId, "OCCUPIED", "AVAILABLE");
+    } catch (RuntimeException ex) {
+      log.error("Could not release room {} after a failed activation; fix it manually", roomId);
+    }
   }
 
   private Contract getEntity(UUID id) {

@@ -6,9 +6,11 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
 
 public interface ContractRepository
     extends JpaRepository<Contract, UUID>, JpaSpecificationExecutor<Contract> {
@@ -47,4 +49,20 @@ public interface ContractRepository
 
   @Query(value = "SELECT nextval('contract_no_seq')", nativeQuery = true)
   long nextContractSequence();
+
+  /**
+   * Atomic status change: returns 1 when the contract was in {@code from}, 0 otherwise (someone
+   * else changed it first).
+   */
+  @Transactional
+  @Modifying(clearAutomatically = true, flushAutomatically = true)
+  @Query(
+      """
+      update Contract c set c.status = :to, c.version = c.version + 1, c.updatedAt = CURRENT_TIMESTAMP
+      where c.id = :id and c.status = :from
+      """)
+  int transitionStatus(
+      @Param("id") UUID id,
+      @Param("from") ContractStatus from,
+      @Param("to") ContractStatus to);
 }

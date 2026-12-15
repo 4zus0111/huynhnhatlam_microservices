@@ -78,6 +78,8 @@ export const errorMessages: Record<string, string> = {
   CONTRACT_NOT_EDITABLE: "Chỉ sửa được hợp đồng ở trạng thái nháp.",
   CONTRACT_INVALID_PERIOD: "Ngày kết thúc phải sau ngày bắt đầu.",
   DOWNSTREAM_ERROR: "Dịch vụ phụ thuộc trả về lỗi không mong đợi.",
+  CONTRACT_INVALID_STATE: "Hợp đồng không ở trạng thái phù hợp để thực hiện thao tác này.",
+  ROOM_STATUS_CONFLICT: "Trạng thái phòng đã thay đổi, vui lòng tải lại.",
   ROOM_NOT_AVAILABLE: "Phòng hiện không thể tạo hợp đồng mới.",
   CONTRACT_OVERLAP: "Thời gian hợp đồng bị trùng với hợp đồng khác của phòng.",
   METER_READING_DECREASING: "Chỉ số mới không được nhỏ hơn chỉ số cũ.",

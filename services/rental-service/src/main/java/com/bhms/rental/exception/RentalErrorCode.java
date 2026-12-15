@@ -12,6 +12,7 @@ public enum RentalErrorCode implements ErrorCode {
   CONTRACT_NOT_EDITABLE(409, "Only DRAFT contracts can be edited."),
   CONTRACT_OVERLAP(409, "The room already has a contract in this period."),
   CONTRACT_INVALID_PERIOD(400, "Contract end date must be after the start date."),
+  CONTRACT_INVALID_STATE(409, "Contract is not in the status required for this action."),
   ROOM_NOT_AVAILABLE(409, "Room is not available for a new contract.");
 
   private final int httpStatus;

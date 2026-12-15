@@ -3,6 +3,7 @@ package com.bhms.rental.client;
 import com.bhms.common.error.CommonErrorCode;
 import com.bhms.common.web.exception.BusinessException;
 import com.bhms.rental.client.dto.PropertyRoomView;
+import com.bhms.rental.client.dto.RoomStatusChange;
 import com.bhms.rental.exception.RentalErrorCode;
 import feign.FeignException;
 import feign.RetryableException;
@@ -24,6 +25,22 @@ public class PropertyGateway {
       return client.getRoom(roomId);
     } catch (FeignException.NotFound ex) {
       throw new BusinessException(RentalErrorCode.ROOM_NOT_FOUND);
+    } catch (FeignException ex) {
+      throw downstreamFailure(ex);
+    }
+  }
+
+  /**
+   * Compare-and-set of the room status in property-service. A 409 means the room is not in the
+   * expected status (for example already occupied).
+   */
+  public void changeRoomStatus(UUID roomId, String from, String to) {
+    try {
+      client.changeRoomStatus(roomId, new RoomStatusChange(from, to));
+    } catch (FeignException.NotFound ex) {
+      throw new BusinessException(RentalErrorCode.ROOM_NOT_FOUND);
+    } catch (FeignException.Conflict ex) {
+      throw new BusinessException(RentalErrorCode.ROOM_NOT_AVAILABLE);
     } catch (FeignException ex) {
       throw downstreamFailure(ex);
     }
