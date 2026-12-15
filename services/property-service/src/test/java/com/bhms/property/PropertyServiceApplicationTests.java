@@ -1,13 +1,9 @@
 package com.bhms.property;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
 
-@SpringBootTest
-class PropertyServiceApplicationTests {
+class PropertyServiceApplicationTests extends IntegrationTest {
 
-	@Test
-	void contextLoads() {
-	}
-
+  @Test
+  void contextLoads() {}
 }

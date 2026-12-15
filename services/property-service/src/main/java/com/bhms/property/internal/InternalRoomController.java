@@ -1,9 +1,6 @@
 package com.bhms.property.internal;
 
 import com.bhms.property.internal.dto.InternalRoomResponse;
-import com.bhms.property.property.Property;
-import com.bhms.property.property.PropertyService;
-import com.bhms.property.room.Room;
 import com.bhms.property.room.RoomService;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -22,20 +19,9 @@ import org.springframework.web.bind.annotation.RestController;
 public class InternalRoomController {
 
   private final RoomService roomService;
-  private final PropertyService propertyService;
 
   @GetMapping("/{id}")
   public InternalRoomResponse get(@PathVariable UUID id) {
-    Room room = roomService.getEntity(id);
-    Property property = propertyService.getEntity(room.propertyId());
-    return new InternalRoomResponse(
-        room.id(),
-        room.code(),
-        property.id(),
-        property.code(),
-        property.name(),
-        room.basePrice(),
-        room.maxOccupants(),
-        room.status());
+    return roomService.getInternal(id);
   }
 }

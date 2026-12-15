@@ -1,15 +1,57 @@
 package com.bhms.property.room;
 
+import com.bhms.common.web.audit.SoftDeletableEntity;
+import com.bhms.property.property.Property;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import java.math.BigDecimal;
-import java.util.UUID;
+import lombok.Getter;
+import lombok.Setter;
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
 
-/** A rentable room. Held in memory for now; replaced by a JPA entity in the persistence step. */
-public record Room(
-    UUID id,
-    UUID propertyId,
-    String code,
-    int floor,
-    BigDecimal areaM2,
-    BigDecimal basePrice,
-    int maxOccupants,
-    RoomStatus status) {}
+/** A rentable room. Soft-deleted; never exposed through the API directly. */
+@Entity
+@Table(name = "rooms")
+@SQLDelete(sql = "UPDATE rooms SET deleted_at = now() WHERE id = ? AND version = ?")
+@SQLRestriction("deleted_at IS NULL")
+@Getter
+@Setter
+public class Room extends SoftDeletableEntity {
+
+  @ManyToOne(fetch = FetchType.LAZY, optional = false)
+  @JoinColumn(name = "property_id", nullable = false, updatable = false)
+  private Property property;
+
+  @Column(nullable = false, length = 20)
+  private String code;
+
+  private Integer floor;
+
+  @Column(name = "area_m2", precision = 6, scale = 2)
+  private BigDecimal areaM2;
+
+  @Column(name = "base_price", nullable = false, precision = 15, scale = 0)
+  private BigDecimal basePrice;
+
+  @Column(name = "deposit_default", precision = 15, scale = 0)
+  private BigDecimal depositDefault;
+
+  @Column(name = "max_occupants", nullable = false)
+  private int maxOccupants;
+
+  @Enumerated(EnumType.STRING)
+  @Column(nullable = false, length = 20)
+  private RoomStatus status = RoomStatus.AVAILABLE;
+
+  private String description;
+
+  @Version private long version;
+}
