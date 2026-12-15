@@ -5,7 +5,9 @@ import com.bhms.common.error.ErrorCode;
 /** Error codes owned by property-service. */
 public enum PropertyErrorCode implements ErrorCode {
   PROPERTY_NOT_FOUND(404, "Property was not found."),
-  ROOM_NOT_FOUND(404, "Room was not found.");
+  ROOM_NOT_FOUND(404, "Room was not found."),
+  PROPERTY_CODE_DUPLICATED(409, "A property with this code already exists."),
+  PROPERTY_HAS_OCCUPIED_ROOMS(409, "Property has occupied rooms and cannot be deleted.");
 
   private final int httpStatus;
   private final String defaultMessage;
