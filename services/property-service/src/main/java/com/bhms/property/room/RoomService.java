@@ -3,6 +3,7 @@ package com.bhms.property.room;
 import com.bhms.common.api.PageResponse;
 import com.bhms.common.web.api.PageResponses;
 import com.bhms.common.web.exception.BusinessException;
+import com.bhms.property.amenity.AmenityService;
 import com.bhms.property.exception.PropertyErrorCode;
 import com.bhms.property.internal.dto.InternalRoomResponse;
 import com.bhms.property.property.Property;
@@ -24,6 +25,7 @@ public class RoomService {
 
   private final RoomRepository roomRepository;
   private final PropertyService propertyService;
+  private final AmenityService amenityService;
 
   public PageResponse<RoomResponse> listByProperty(
       UUID propertyId,
@@ -77,6 +79,9 @@ public class RoomService {
     room.setMaxOccupants(request.maxOccupants());
     room.setDescription(request.description());
     room.setStatus(RoomStatus.AVAILABLE);
+    if (request.amenityIds() != null) {
+      room.setAmenities(amenityService.getAllByIds(request.amenityIds()));
+    }
     return RoomResponse.from(roomRepository.save(room));
   }
 
@@ -96,6 +101,9 @@ public class RoomService {
     if (request.depositDefault() != null) room.setDepositDefault(request.depositDefault());
     if (request.maxOccupants() != null) room.setMaxOccupants(request.maxOccupants());
     if (request.description() != null) room.setDescription(request.description());
+    if (request.amenityIds() != null) {
+      room.setAmenities(amenityService.getAllByIds(request.amenityIds()));
+    }
     return RoomResponse.from(room);
   }
 

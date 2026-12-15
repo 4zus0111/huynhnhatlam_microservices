@@ -9,6 +9,8 @@ public interface RoomRepository extends JpaRepository<Room, UUID>, JpaSpecificat
 
   List<Room> findAllByPropertyId(UUID propertyId);
 
+  boolean existsByAmenitiesId(UUID amenityId);
+
   boolean existsByPropertyIdAndStatus(UUID propertyId, RoomStatus status);
 
   boolean existsByPropertyIdAndCode(UUID propertyId, String code);

@@ -5,6 +5,8 @@ import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
+import java.util.Set;
+import java.util.UUID;
 
 /** PATCH semantics: a null field means "leave unchanged". Status has its own endpoint. */
 public record UpdateRoomRequest(
@@ -14,4 +16,5 @@ public record UpdateRoomRequest(
     @DecimalMin("0") BigDecimal basePrice,
     @DecimalMin("0") BigDecimal depositDefault,
     @Min(1) Integer maxOccupants,
-    String description) {}
+    String description,
+    Set<UUID> amenityIds) {}

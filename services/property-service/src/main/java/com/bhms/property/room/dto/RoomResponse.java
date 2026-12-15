@@ -1,8 +1,12 @@
 package com.bhms.property.room.dto;
 
+import com.bhms.property.amenity.Amenity;
+import com.bhms.property.amenity.dto.AmenityResponse;
 import com.bhms.property.room.Room;
 import com.bhms.property.room.RoomStatus;
 import java.math.BigDecimal;
+import java.util.Comparator;
+import java.util.List;
 import java.util.UUID;
 
 public record RoomResponse(
@@ -15,7 +19,8 @@ public record RoomResponse(
     BigDecimal depositDefault,
     int maxOccupants,
     RoomStatus status,
-    String description) {
+    String description,
+    List<AmenityResponse> amenities) {
 
   public static RoomResponse from(Room r) {
     return new RoomResponse(
@@ -28,6 +33,10 @@ public record RoomResponse(
         r.getDepositDefault(),
         r.getMaxOccupants(),
         r.getStatus(),
-        r.getDescription());
+        r.getDescription(),
+        r.getAmenities().stream()
+            .sorted(Comparator.comparing(Amenity::getName))
+            .map(AmenityResponse::from)
+            .toList());
   }
 }

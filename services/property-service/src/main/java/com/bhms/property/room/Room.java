@@ -1,6 +1,7 @@
 package com.bhms.property.room;
 
 import com.bhms.common.web.audit.SoftDeletableEntity;
+import com.bhms.property.amenity.Amenity;
 import com.bhms.property.property.Property;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -8,12 +9,17 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.math.BigDecimal;
+import java.util.HashSet;
+import java.util.Set;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
 
@@ -52,6 +58,14 @@ public class Room extends SoftDeletableEntity {
   private RoomStatus status = RoomStatus.AVAILABLE;
 
   private String description;
+
+  @ManyToMany
+  @JoinTable(
+      name = "room_amenities",
+      joinColumns = @JoinColumn(name = "room_id"),
+      inverseJoinColumns = @JoinColumn(name = "amenity_id"))
+  @BatchSize(size = 50)
+  private Set<Amenity> amenities = new HashSet<>();
 
   @Version private long version;
 }

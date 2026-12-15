@@ -11,7 +11,10 @@ public enum PropertyErrorCode implements ErrorCode {
   ROOM_CODE_DUPLICATED(409, "A room with this code already exists in the property."),
   ROOM_STATUS_LOCKED(
       409, "Room status is controlled by contracts; only AVAILABLE and MAINTENANCE can be toggled."),
-  ROOM_OCCUPIED(409, "Room is occupied and cannot be deleted.");
+  ROOM_OCCUPIED(409, "Room is occupied and cannot be deleted."),
+  AMENITY_NOT_FOUND(404, "Amenity was not found."),
+  AMENITY_NAME_DUPLICATED(409, "An amenity with this name already exists."),
+  AMENITY_IN_USE(409, "Amenity is used by rooms and cannot be deleted.");
 
   private final int httpStatus;
   private final String defaultMessage;
