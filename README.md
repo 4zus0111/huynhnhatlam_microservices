@@ -57,25 +57,45 @@ export INTERNAL_API_KEY=local-dev-key
 
 Frontend (`frontend/.env.local`, git-ignored): `NEXT_PUBLIC_API_BASE_URL=http://localhost:8080/api/v1`, `GATEWAY_URL=http://localhost:8080`.
 
-## Demo: rental-service calls property-service (Lab 01 style)
+## Lab 02: database and CRUD for property-service and rental-service
 
-property-service (8082) serves sample properties/rooms from memory; rental-service (8083) asks it for a room's status through `GET /internal/rooms/{id}` (OpenFeign, `X-Internal-Api-Key`).
+Each service owns one PostgreSQL database (`property_db`, `rental_db`), created by `infra/postgres/init-databases.sql` and migrated by Flyway (`src/main/resources/db/migration`). Hibernate only validates the schema (`ddl-auto=validate`).
+
+| Service | Tables | CRUD endpoints (`/api/v1`, ADMIN) |
+|---|---|---|
+| property-service (8082) | properties, rooms, amenities, room_amenities | `/properties`, `/properties/{id}/rooms`, `/rooms/{id}`, `/rooms/{id}/status`, `/amenities` |
+| rental-service (8083) | tenants, contracts | `/tenants`, `/contracts` (DRAFT only), `/contracts/rooms/{roomId}/availability` |
+
+Creating a contract calls `GET /internal/rooms/{id}` on property-service (OpenFeign, `X-Internal-Api-Key`) to check the room is AVAILABLE and to snapshot its code and property.
+
+### Run
 
 ```bash
-export INTERNAL_API_KEY=local-dev-key
+cd infra && cp .env.example .env     # set POSTGRES_PASSWORD
+docker compose up -d postgres        # publishes 5432
+export POSTGRES_USER=bhms POSTGRES_PASSWORD=<same as .env> INTERNAL_API_KEY=local-dev-key
 mvn -pl services/property-service spring-boot:run     # terminal 1
 mvn -pl services/rental-service spring-boot:run       # terminal 2
 ```
 
-Call the services directly with the identity headers the gateway would inject:
+Tests start their own PostgreSQL with Testcontainers, so Docker must be running: `mvn -B verify`.
+
+### Try it (curl or Postman)
+
+Call the services directly with the headers the gateway would inject. Responses use the `{success, data}` envelope; copy the `id`s from them.
 
 ```bash
-H='-H X-User-Id:11111111-1111-1111-1111-111111111111 -H X-User-Roles:ADMIN'
-curl -s $H localhost:8082/api/v1/properties
-curl -s $H localhost:8082/api/v1/properties/11111111-1111-1111-1111-111111111111/rooms
-# rental -> property (expect "available": true for P101, false for P102)
-curl -s $H localhost:8083/api/v1/contracts/rooms/aaaaaaa1-0000-0000-0000-000000000101/availability
-curl -s $H localhost:8083/api/v1/contracts/rooms/aaaaaaa1-0000-0000-0000-000000000102/availability
+H='-H X-User-Id:11111111-1111-1111-1111-111111111111 -H X-User-Roles:ADMIN -H Content-Type:application/json'
+# 1. property-service
+curl -s $H -X POST localhost:8082/api/v1/properties -d '{"code":"NT01","name":"Nha tro Hoa Mai","address":"12 Nguyen Van Cu, Can Tho","electricityUnitPrice":3500,"waterUnitPrice":15000}'
+curl -s $H -X POST localhost:8082/api/v1/properties/<propertyId>/rooms -d '{"code":"P101","floor":1,"basePrice":1800000,"maxOccupants":2}'
+curl -s $H "localhost:8082/api/v1/properties/<propertyId>/rooms?status=AVAILABLE"
+# 2. rental-service
+curl -s $H -X POST localhost:8083/api/v1/tenants -d '{"fullName":"Nguyen Van A","phone":"0901234567","idNumber":"012345678901"}'
+curl -s $H localhost:8083/api/v1/contracts/rooms/<roomId>/availability
+curl -s $H -X POST localhost:8083/api/v1/contracts -d '{"roomId":"<roomId>","primaryTenantId":"<tenantId>","startDate":"2026-04-01","endDate":"2027-03-31","monthlyRent":1800000,"depositAmount":1800000,"initialElectricIndex":100,"initialWaterIndex":20}'
 ```
 
-Stop property-service and repeat the last call: expect HTTP 503 `DOWNSTREAM_UNAVAILABLE`. An unknown room id returns 404 `ROOM_NOT_FOUND`. The `/admin/properties` page shows the same data but needs a login, which arrives with the identity phase.
+Expected checks: duplicate code or ID number returns 409, invalid body returns 400 with field details, an overlapping period returns 409 `CONTRACT_OVERLAP`, and stopping property-service makes contract creation return 503 `DOWNSTREAM_UNAVAILABLE`. Deletes are soft: the row stays with `deleted_at` set.
+
+The `/admin/properties` page needs a login, which arrives with the identity phase.
