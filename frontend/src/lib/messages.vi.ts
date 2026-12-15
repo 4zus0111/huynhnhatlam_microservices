@@ -29,6 +29,21 @@ export const messages = {
     home: "Trang chủ",
     profile: "Cá nhân",
   },
+  properties: {
+    description: "Danh sách nhà trọ, phòng và kiểm tra tình trạng phòng qua Rental Service.",
+    listTitle: "Nhà trọ",
+    roomsTitle: "Danh sách phòng",
+    selectProperty: "Chọn một nhà trọ để xem danh sách phòng",
+    columns: { code: "Mã phòng", floor: "Tầng", price: "Giá thuê", status: "Trạng thái" },
+    status: { available: "Còn trống", occupied: "Đang thuê", maintenance: "Bảo trì" },
+    availability: {
+      button: "Kiểm tra qua Rental",
+      result: (room: string, property: string, available: boolean) =>
+        available
+          ? `Phòng ${room} (${property}) còn trống, có thể tạo hợp đồng mới.`
+          : `Phòng ${room} (${property}) hiện không thể tạo hợp đồng mới.`,
+    },
+  },
 } as const
 
 /** Backend `error.code` -> Vietnamese text. */
@@ -46,6 +61,8 @@ export const errorMessages: Record<string, string> = {
   AUTH_INVALID_CREDENTIALS: "Email hoặc mật khẩu không đúng.",
   AUTH_ACCOUNT_NOT_FOUND: "Không tìm thấy tài khoản với email này.",
   AUTH_PROVIDER_DISABLED: "Phương thức đăng nhập này chưa được bật.",
+  PROPERTY_NOT_FOUND: "Không tìm thấy nhà trọ.",
+  ROOM_NOT_FOUND: "Không tìm thấy phòng.",
   ROOM_NOT_AVAILABLE: "Phòng hiện không thể tạo hợp đồng mới.",
   CONTRACT_OVERLAP: "Thời gian hợp đồng bị trùng với hợp đồng khác của phòng.",
   METER_READING_DECREASING: "Chỉ số mới không được nhỏ hơn chỉ số cũ.",
