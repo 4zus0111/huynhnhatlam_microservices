@@ -1,6 +1,7 @@
 package com.bhms.property.room;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -106,5 +107,44 @@ class RoomReadApiTest extends IntegrationTest {
                 .header(HeaderNames.INTERNAL_API_KEY, "test-key"))
         .andExpect(status().isNotFound())
         .andExpect(jsonPath("$.error.code").value("ROOM_NOT_FOUND"));
+  }
+
+  private org.springframework.test.web.servlet.ResultActions transition(
+      UUID roomId, String from, String to) throws Exception {
+    return mockMvc.perform(
+        patch("/internal/rooms/" + roomId + "/status")
+            .header(HeaderNames.INTERNAL_API_KEY, "test-key")
+            .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+            .content("{\"from\":\"" + from + "\",\"to\":\"" + to + "\"}"));
+  }
+
+  @Test
+  void internalTransition_availableToOccupied_updatesRoom() throws Exception {
+    Room room = saveRoom(saveProperty("NT01"), "P101", RoomStatus.AVAILABLE);
+
+    transition(room.getId(), "AVAILABLE", "OCCUPIED")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value("OCCUPIED"));
+    mockMvc
+        .perform(asAdmin(get("/api/v1/rooms/" + room.getId())))
+        .andExpect(jsonPath("$.data.status").value("OCCUPIED"));
+  }
+
+  @Test
+  void internalTransition_roomNotInExpectedStatus_returns409() throws Exception {
+    Room room = saveRoom(saveProperty("NT01"), "P101", RoomStatus.MAINTENANCE);
+
+    transition(room.getId(), "AVAILABLE", "OCCUPIED")
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.error.code").value("ROOM_STATUS_CONFLICT"));
+  }
+
+  @Test
+  void internalTransition_unsupportedPair_returns409() throws Exception {
+    Room room = saveRoom(saveProperty("NT01"), "P101", RoomStatus.AVAILABLE);
+
+    transition(room.getId(), "AVAILABLE", "MAINTENANCE")
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.error.code").value("ROOM_STATUS_CONFLICT"));
   }
 }

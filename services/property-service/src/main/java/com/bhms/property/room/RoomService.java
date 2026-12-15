@@ -122,6 +122,23 @@ public class RoomService {
     return RoomResponse.from(room);
   }
 
+  /**
+   * Compare-and-set used by rental-service when a contract starts or ends: only AVAILABLE ->
+   * OCCUPIED and OCCUPIED -> AVAILABLE are allowed, and the room must currently be in {@code from}.
+   */
+  @Transactional
+  public InternalRoomResponse transitionStatus(UUID id, RoomStatus from, RoomStatus to) {
+    Room room = getEntity(id);
+    boolean allowed =
+        (from == RoomStatus.AVAILABLE && to == RoomStatus.OCCUPIED)
+            || (from == RoomStatus.OCCUPIED && to == RoomStatus.AVAILABLE);
+    if (!allowed || room.getStatus() != from) {
+      throw new BusinessException(PropertyErrorCode.ROOM_STATUS_CONFLICT);
+    }
+    room.setStatus(to);
+    return getInternal(id);
+  }
+
   @Transactional
   public void delete(UUID id) {
     Room room = getEntity(id);
