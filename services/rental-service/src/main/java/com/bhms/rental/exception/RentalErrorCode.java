@@ -6,7 +6,13 @@ import com.bhms.common.error.ErrorCode;
 public enum RentalErrorCode implements ErrorCode {
   ROOM_NOT_FOUND(404, "Room was not found."),
   TENANT_NOT_FOUND(404, "Tenant was not found."),
-  TENANT_ID_NUMBER_DUPLICATED(409, "A tenant with this ID number already exists.");
+  TENANT_ID_NUMBER_DUPLICATED(409, "A tenant with this ID number already exists."),
+  TENANT_HAS_OPEN_CONTRACT(409, "Tenant has a draft or active contract and cannot be deleted."),
+  CONTRACT_NOT_FOUND(404, "Contract was not found."),
+  CONTRACT_NOT_EDITABLE(409, "Only DRAFT contracts can be edited."),
+  CONTRACT_OVERLAP(409, "The room already has a contract in this period."),
+  CONTRACT_INVALID_PERIOD(400, "Contract end date must be after the start date."),
+  ROOM_NOT_AVAILABLE(409, "Room is not available for a new contract.");
 
   private final int httpStatus;
   private final String defaultMessage;

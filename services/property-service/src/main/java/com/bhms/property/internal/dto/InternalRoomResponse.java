@@ -11,6 +11,7 @@ public record InternalRoomResponse(
     UUID propertyId,
     String propertyCode,
     String propertyName,
+    String propertyAddress,
     BigDecimal basePrice,
     int maxOccupants,
     RoomStatus status) {}

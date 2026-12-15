@@ -10,6 +10,7 @@ public record PropertyRoomView(
     UUID propertyId,
     String propertyCode,
     String propertyName,
+    String propertyAddress,
     BigDecimal basePrice,
     int maxOccupants,
     String status) {}

@@ -21,7 +21,7 @@ class ContractControllerTest extends IntegrationTest {
     when(propertyGateway.getRoom(id))
         .thenReturn(
             new PropertyRoomView(
-                id, "P101", UUID.randomUUID(), "NT01", "Nha tro Hoa Mai", BigDecimal.TEN, 2, "AVAILABLE"));
+                id, "P101", UUID.randomUUID(), "NT01", "Nha tro Hoa Mai", "12 Nguyen Van Cu", BigDecimal.TEN, 2, "AVAILABLE"));
 
     mockMvc
         .perform(asAdmin(get("/api/v1/contracts/rooms/" + id + "/availability")))

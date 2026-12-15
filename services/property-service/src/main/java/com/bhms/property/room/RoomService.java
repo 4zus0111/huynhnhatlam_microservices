@@ -58,6 +58,7 @@ public class RoomService {
         property.getId(),
         property.getCode(),
         property.getName(),
+        property.getAddress(),
         room.getBasePrice(),
         room.getMaxOccupants(),
         room.getStatus());

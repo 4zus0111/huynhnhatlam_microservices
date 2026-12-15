@@ -3,10 +3,13 @@ package com.bhms.rental.tenant;
 import com.bhms.common.api.PageResponse;
 import com.bhms.common.web.api.PageResponses;
 import com.bhms.common.web.exception.BusinessException;
+import com.bhms.rental.contract.ContractRepository;
+import com.bhms.rental.contract.ContractStatus;
 import com.bhms.rental.exception.RentalErrorCode;
 import com.bhms.rental.tenant.dto.CreateTenantRequest;
 import com.bhms.rental.tenant.dto.TenantResponse;
 import com.bhms.rental.tenant.dto.UpdateTenantRequest;
+import java.util.EnumSet;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
@@ -20,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class TenantService {
 
   private final TenantRepository repository;
+  private final ContractRepository contractRepository;
 
   /** {@code q} matches name, phone or ID number (case-insensitive, contains). */
   public PageResponse<TenantResponse> list(String q, int page, int size) {
@@ -96,7 +100,12 @@ public class TenantService {
 
   @Transactional
   public void delete(UUID id) {
-    repository.delete(getEntity(id));
+    Tenant tenant = getEntity(id);
+    if (contractRepository.existsByPrimaryTenantIdAndStatusIn(
+        id, EnumSet.of(ContractStatus.DRAFT, ContractStatus.ACTIVE))) {
+      throw new BusinessException(RentalErrorCode.TENANT_HAS_OPEN_CONTRACT);
+    }
+    repository.delete(tenant);
   }
 
   public Tenant getEntity(UUID id) {

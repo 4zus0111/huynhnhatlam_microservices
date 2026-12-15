@@ -2,21 +2,35 @@ package com.bhms.rental.contract;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.bhms.common.web.exception.BusinessException;
 import com.bhms.rental.client.PropertyGateway;
 import com.bhms.rental.client.dto.PropertyRoomView;
+import com.bhms.rental.contract.dto.CreateContractRequest;
 import com.bhms.rental.exception.RentalErrorCode;
+import com.bhms.rental.tenant.TenantRepository;
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class ContractServiceTest {
 
+  private final ContractRepository contractRepository = mock(ContractRepository.class);
+  private final TenantRepository tenantRepository = mock(TenantRepository.class);
   private final PropertyGateway gateway = mock(PropertyGateway.class);
-  private final ContractService service = new ContractService(gateway);
+  private final Clock clock =
+      Clock.fixed(Instant.parse("2026-03-10T03:00:00Z"), ZoneId.of("Asia/Ho_Chi_Minh"));
+  private final ContractService service =
+      new ContractService(contractRepository, tenantRepository, gateway, clock);
 
   @Test
   void checkRoomAvailability_availableRoom_returnsAvailableTrue() {
@@ -44,9 +58,78 @@ class ContractServiceTest {
     when(gateway.getRoom(id)).thenThrow(new BusinessException(RentalErrorCode.ROOM_NOT_FOUND));
 
     assertThatThrownBy(() -> service.checkRoomAvailability(id))
-        .isInstanceOf(BusinessException.class)
-        .extracting(e -> ((BusinessException) e).errorCode())
-        .isEqualTo(RentalErrorCode.ROOM_NOT_FOUND);
+        .isInstanceOfSatisfying(
+            BusinessException.class,
+            e -> assertThat(e.errorCode()).isEqualTo(RentalErrorCode.ROOM_NOT_FOUND));
+  }
+
+  @Test
+  void create_endNotAfterStart_throwsInvalidPeriodBeforeAnyCall() {
+    var request = request(UUID.randomUUID(), LocalDate.of(2026, 4, 1), LocalDate.of(2026, 4, 1));
+
+    assertThatThrownBy(() -> service.create(request))
+        .isInstanceOfSatisfying(
+            BusinessException.class,
+            e -> assertThat(e.errorCode()).isEqualTo(RentalErrorCode.CONTRACT_INVALID_PERIOD));
+    verify(gateway, never()).getRoom(any());
+  }
+
+  @Test
+  void create_unknownTenant_throwsTenantNotFound() {
+    var request = request(UUID.randomUUID(), LocalDate.of(2026, 4, 1), LocalDate.of(2027, 4, 1));
+    when(tenantRepository.existsById(request.primaryTenantId())).thenReturn(false);
+
+    assertThatThrownBy(() -> service.create(request))
+        .isInstanceOfSatisfying(
+            BusinessException.class,
+            e -> assertThat(e.errorCode()).isEqualTo(RentalErrorCode.TENANT_NOT_FOUND));
+  }
+
+  @Test
+  void create_roomNotAvailable_throwsRoomNotAvailable() {
+    UUID roomId = UUID.randomUUID();
+    var request = request(roomId, LocalDate.of(2026, 4, 1), LocalDate.of(2027, 4, 1));
+    when(tenantRepository.existsById(request.primaryTenantId())).thenReturn(true);
+    when(gateway.getRoom(roomId)).thenReturn(view(roomId, "OCCUPIED"));
+
+    assertThatThrownBy(() -> service.create(request))
+        .isInstanceOfSatisfying(
+            BusinessException.class,
+            e -> assertThat(e.errorCode()).isEqualTo(RentalErrorCode.ROOM_NOT_AVAILABLE));
+    verify(contractRepository, never()).save(any());
+  }
+
+  @Test
+  void create_overlappingContract_throwsOverlap() {
+    UUID roomId = UUID.randomUUID();
+    var request = request(roomId, LocalDate.of(2026, 4, 1), LocalDate.of(2027, 4, 1));
+    when(tenantRepository.existsById(request.primaryTenantId())).thenReturn(true);
+    when(gateway.getRoom(roomId)).thenReturn(view(roomId, "AVAILABLE"));
+    when(contractRepository.existsOverlap(
+            roomId,
+            ContractService.BLOCKING_STATUSES,
+            request.startDate(),
+            request.endDate()))
+        .thenReturn(true);
+
+    assertThatThrownBy(() -> service.create(request))
+        .isInstanceOfSatisfying(
+            BusinessException.class,
+            e -> assertThat(e.errorCode()).isEqualTo(RentalErrorCode.CONTRACT_OVERLAP));
+    verify(contractRepository, never()).save(any());
+  }
+
+  private static CreateContractRequest request(UUID roomId, LocalDate start, LocalDate end) {
+    return new CreateContractRequest(
+        roomId,
+        UUID.randomUUID(),
+        start,
+        end,
+        new BigDecimal("1800000"),
+        new BigDecimal("1800000"),
+        100,
+        50,
+        null);
   }
 
   private static PropertyRoomView view(UUID id, String status) {
@@ -56,6 +139,7 @@ class ContractServiceTest {
         UUID.randomUUID(),
         "NT01",
         "Nha tro Hoa Mai",
+        "12 Nguyen Van Cu",
         new BigDecimal("1800000"),
         2,
         status);

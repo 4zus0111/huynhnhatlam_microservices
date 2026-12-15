@@ -86,6 +86,7 @@ class RoomReadApiTest extends IntegrationTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.code").value("P101"))
         .andExpect(jsonPath("$.propertyName").value("Nha tro NT01"))
+        .andExpect(jsonPath("$.propertyAddress").value("12 Nguyen Van Cu, Can Tho"))
         .andExpect(jsonPath("$.status").value("AVAILABLE"));
   }
 
