@@ -2,6 +2,30 @@ spring:
   application:
     name: billing-service
 
+  datasource:
+    url: jdbc:postgresql://localhost:5432/billing_db
+    username: ${POSTGRES_USER:bhms}
+    password: ${POSTGRES_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: 5672
+    username: ${RABBITMQ_DEFAULT_USER:guest}
+    password: ${RABBITMQ_DEFAULT_PASS:guest}
+    listener:
+      simple:
+        concurrency: 1
+        prefetch: 1
+        # Set to false to try "consumer stopped": messages then stay in the queue.
+        auto-startup: ${BILLING_LISTENER_AUTO_STARTUP:true}
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 1s
+
 server:
   port: 8084
 
