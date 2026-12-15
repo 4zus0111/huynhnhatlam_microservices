@@ -56,3 +56,26 @@ export INTERNAL_API_KEY=local-dev-key
 ```
 
 Frontend (`frontend/.env.local`, git-ignored): `NEXT_PUBLIC_API_BASE_URL=http://localhost:8080/api/v1`, `GATEWAY_URL=http://localhost:8080`.
+
+## Demo: rental-service calls property-service (Lab 01 style)
+
+property-service (8082) serves sample properties/rooms from memory; rental-service (8083) asks it for a room's status through `GET /internal/rooms/{id}` (OpenFeign, `X-Internal-Api-Key`).
+
+```bash
+export INTERNAL_API_KEY=local-dev-key
+mvn -pl services/property-service spring-boot:run     # terminal 1
+mvn -pl services/rental-service spring-boot:run       # terminal 2
+```
+
+Call the services directly with the identity headers the gateway would inject:
+
+```bash
+H='-H X-User-Id:11111111-1111-1111-1111-111111111111 -H X-User-Roles:ADMIN'
+curl -s $H localhost:8082/api/v1/properties
+curl -s $H localhost:8082/api/v1/properties/11111111-1111-1111-1111-111111111111/rooms
+# rental -> property (expect "available": true for P101, false for P102)
+curl -s $H localhost:8083/api/v1/contracts/rooms/aaaaaaa1-0000-0000-0000-000000000101/availability
+curl -s $H localhost:8083/api/v1/contracts/rooms/aaaaaaa1-0000-0000-0000-000000000102/availability
+```
+
+Stop property-service and repeat the last call: expect HTTP 503 `DOWNSTREAM_UNAVAILABLE`. An unknown room id returns 404 `ROOM_NOT_FOUND`. The `/admin/properties` page shows the same data but needs a login, which arrives with the identity phase.
