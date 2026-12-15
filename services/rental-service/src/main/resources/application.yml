@@ -2,6 +2,16 @@ spring:
   application:
     name: rental-service
 
+  datasource:
+    # Overridden in Docker by SPRING_DATASOURCE_URL / _USERNAME / _PASSWORD.
+    url: jdbc:postgresql://localhost:5432/rental_db
+    username: ${POSTGRES_USER:bhms}
+    password: ${POSTGRES_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+
 server:
   port: 8083
 

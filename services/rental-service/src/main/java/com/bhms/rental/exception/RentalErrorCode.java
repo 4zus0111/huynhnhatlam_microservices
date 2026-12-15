@@ -4,7 +4,9 @@ import com.bhms.common.error.ErrorCode;
 
 /** Error codes owned by rental-service. */
 public enum RentalErrorCode implements ErrorCode {
-  ROOM_NOT_FOUND(404, "Room was not found.");
+  ROOM_NOT_FOUND(404, "Room was not found."),
+  TENANT_NOT_FOUND(404, "Tenant was not found."),
+  TENANT_ID_NUMBER_DUPLICATED(409, "A tenant with this ID number already exists.");
 
   private final int httpStatus;
   private final String defaultMessage;

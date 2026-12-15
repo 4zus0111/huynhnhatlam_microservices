@@ -6,26 +6,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.bhms.common.error.CommonErrorCode;
-import com.bhms.common.security.HeaderNames;
 import com.bhms.common.web.exception.BusinessException;
-import com.bhms.rental.client.PropertyGateway;
+import com.bhms.rental.IntegrationTest;
 import com.bhms.rental.client.dto.PropertyRoomView;
 import java.math.BigDecimal;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-@SpringBootTest
-@AutoConfigureMockMvc
-class ContractControllerTest {
-
-  @Autowired private MockMvc mockMvc;
-  @MockitoBean private PropertyGateway propertyGateway;
+class ContractControllerTest extends IntegrationTest {
 
   @Test
   void roomAvailability_availableRoom_returnsEnvelopeWithData() throws Exception {
@@ -57,16 +45,7 @@ class ContractControllerTest {
   @Test
   void roomAvailability_asTenant_returns403() throws Exception {
     mockMvc
-        .perform(
-            get("/api/v1/contracts/rooms/" + UUID.randomUUID() + "/availability")
-                .header(HeaderNames.USER_ID, UUID.randomUUID().toString())
-                .header(HeaderNames.USER_ROLES, "TENANT"))
+        .perform(asTenant(get("/api/v1/contracts/rooms/" + UUID.randomUUID() + "/availability")))
         .andExpect(status().isForbidden());
-  }
-
-  private static MockHttpServletRequestBuilder asAdmin(MockHttpServletRequestBuilder builder) {
-    return builder
-        .header(HeaderNames.USER_ID, UUID.randomUUID().toString())
-        .header(HeaderNames.USER_ROLES, "ADMIN");
   }
 }

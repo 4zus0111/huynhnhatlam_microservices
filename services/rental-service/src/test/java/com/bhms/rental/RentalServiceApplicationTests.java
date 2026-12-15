@@ -1,13 +1,9 @@
 package com.bhms.rental;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
 
-@SpringBootTest
-class RentalServiceApplicationTests {
+class RentalServiceApplicationTests extends IntegrationTest {
 
-	@Test
-	void contextLoads() {
-	}
-
+  @Test
+  void contextLoads() {}
 }
