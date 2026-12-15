@@ -7,6 +7,11 @@ spring:
     url: jdbc:postgresql://localhost:5432/rental_db
     username: ${POSTGRES_USER:bhms}
     password: ${POSTGRES_PASSWORD:}
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: 5672
+    username: ${RABBITMQ_DEFAULT_USER:guest}
+    password: ${RABBITMQ_DEFAULT_PASS:guest}
   jpa:
     open-in-view: false
     hibernate:

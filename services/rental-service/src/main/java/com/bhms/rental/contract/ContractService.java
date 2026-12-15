@@ -10,6 +10,7 @@ import com.bhms.rental.contract.dto.CreateContractRequest;
 import com.bhms.rental.contract.dto.RoomAvailabilityResponse;
 import com.bhms.rental.contract.dto.UpdateContractRequest;
 import com.bhms.rental.exception.RentalErrorCode;
+import com.bhms.rental.messaging.ContractEventPublisher;
 import com.bhms.rental.tenant.TenantRepository;
 import jakarta.persistence.criteria.Predicate;
 import java.time.Clock;
@@ -45,6 +46,7 @@ public class ContractService {
   private final TenantRepository tenantRepository;
   private final PropertyGateway propertyGateway;
   private final Clock clock;
+  private final ContractEventPublisher eventPublisher;
 
   /** Asks property-service whether a room can take a new contract. */
   public RoomAvailabilityResponse checkRoomAvailability(UUID roomId) {
@@ -162,7 +164,9 @@ public class ContractService {
       releaseQuietly(contract.getRoomId());
       throw ex;
     }
-    return get(id);
+    Contract activated = getEntity(id);
+    eventPublisher.contractActivated(activated);
+    return ContractResponse.from(activated);
   }
 
   /**
@@ -179,7 +183,9 @@ public class ContractService {
       contractRepository.transitionStatus(id, ContractStatus.TERMINATED, ContractStatus.ACTIVE);
       throw ex;
     }
-    return get(id);
+    Contract terminated = getEntity(id);
+    eventPublisher.contractTerminated(terminated);
+    return ContractResponse.from(terminated);
   }
 
   private void requireStatus(Contract contract, ContractStatus expected) {

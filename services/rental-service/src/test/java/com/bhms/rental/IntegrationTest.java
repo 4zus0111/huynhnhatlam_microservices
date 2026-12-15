@@ -2,6 +2,7 @@ package com.bhms.rental;
 
 import com.bhms.common.security.HeaderNames;
 import com.bhms.rental.client.PropertyGateway;
+import com.bhms.rental.messaging.ContractEventPublisher;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -39,6 +40,7 @@ public abstract class IntegrationTest {
   @Autowired protected MockMvc mockMvc;
   @Autowired protected JdbcTemplate jdbcTemplate;
   @MockitoBean protected PropertyGateway propertyGateway;
+  @MockitoBean protected ContractEventPublisher eventPublisher;
 
   @BeforeEach
   void cleanDatabase() {

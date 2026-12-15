@@ -14,6 +14,7 @@ import com.bhms.rental.client.PropertyGateway;
 import com.bhms.rental.client.dto.PropertyRoomView;
 import com.bhms.rental.contract.dto.CreateContractRequest;
 import com.bhms.rental.exception.RentalErrorCode;
+import com.bhms.rental.messaging.ContractEventPublisher;
 import com.bhms.rental.tenant.Tenant;
 import com.bhms.rental.tenant.TenantRepository;
 import java.math.BigDecimal;
@@ -29,10 +30,11 @@ class ContractServiceTest {
   private final ContractRepository contractRepository = mock(ContractRepository.class);
   private final TenantRepository tenantRepository = mock(TenantRepository.class);
   private final PropertyGateway gateway = mock(PropertyGateway.class);
+  private final ContractEventPublisher publisher = mock(ContractEventPublisher.class);
   private final Clock clock =
       Clock.fixed(Instant.parse("2026-03-10T03:00:00Z"), ZoneId.of("Asia/Ho_Chi_Minh"));
   private final ContractService service =
-      new ContractService(contractRepository, tenantRepository, gateway, clock);
+      new ContractService(contractRepository, tenantRepository, gateway, clock, publisher);
 
   @Test
   void checkRoomAvailability_availableRoom_returnsAvailableTrue() {
