@@ -1,0 +1,4 @@
+bhms:
+  clients:
+    property-service:
+      url: http://property-service:8082

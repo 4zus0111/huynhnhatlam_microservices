@@ -9,6 +9,14 @@ bhms:
   internal:
     api-key: ${INTERNAL_API_KEY:}
 
+  clients:
+    property-service:
+      url: ${PROPERTY_SERVICE_URL:http://localhost:8082}
+
+spring.cloud.openfeign.client.config.default:
+  connect-timeout: 3000
+  read-timeout: 5000
+
 management:
   endpoints:
     web:
