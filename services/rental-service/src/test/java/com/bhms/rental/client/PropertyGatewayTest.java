@@ -33,9 +33,44 @@ class PropertyGatewayTest {
   }
 
   @Test
-  void getRoom_downstream500_mapsToDownstreamUnavailable() {
+  void getRoom_downstream500_mapsToDownstreamError502() {
     UUID id = UUID.randomUUID();
     when(client.getRoom(id)).thenThrow(feignError(500));
+
+    assertThatThrownBy(() -> gateway.getRoom(id))
+        .isInstanceOfSatisfying(
+            BusinessException.class,
+            e -> org.assertj.core.api.Assertions.assertThat(e.errorCode())
+                .isEqualTo(CommonErrorCode.DOWNSTREAM_ERROR));
+  }
+
+  @Test
+  void getRoom_downstream503_mapsToDownstreamUnavailable() {
+    UUID id = UUID.randomUUID();
+    when(client.getRoom(id)).thenThrow(feignError(503));
+
+    assertThatThrownBy(() -> gateway.getRoom(id))
+        .isInstanceOfSatisfying(
+            BusinessException.class,
+            e -> org.assertj.core.api.Assertions.assertThat(e.errorCode())
+                .isEqualTo(CommonErrorCode.DOWNSTREAM_UNAVAILABLE));
+  }
+
+  @Test
+  void getRoom_connectionRefused_mapsToDownstreamUnavailable() {
+    UUID id = UUID.randomUUID();
+    Request request =
+        Request.create(
+            Request.HttpMethod.GET,
+            "http://localhost:8082/internal/rooms/x",
+            Collections.emptyMap(),
+            null,
+            StandardCharsets.UTF_8,
+            new RequestTemplate());
+    when(client.getRoom(id))
+        .thenThrow(
+            new feign.RetryableException(
+                -1, "Connection refused", Request.HttpMethod.GET, (Long) null, request));
 
     assertThatThrownBy(() -> gateway.getRoom(id))
         .isInstanceOfSatisfying(

@@ -10,6 +10,7 @@ public enum CommonErrorCode implements ErrorCode {
   CONFLICT(409, "The request conflicts with the current state of the resource."),
   UNSUPPORTED_MEDIA_TYPE(415, "Content type is not supported."),
   INTERNAL_ERROR(500, "An unexpected error occurred."),
+  DOWNSTREAM_ERROR(502, "A downstream service returned an unexpected error."),
   DOWNSTREAM_UNAVAILABLE(503, "A required downstream service is unavailable.");
 
   private final int httpStatus;
