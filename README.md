@@ -121,3 +121,34 @@ curl -X POST http://localhost:8083/api/v1/contracts/<contractId>/terminate
 Error mapping: unknown room 404 `ROOM_NOT_FOUND`, room not free 409 `ROOM_NOT_AVAILABLE`, wrong contract state 409 `CONTRACT_INVALID_STATE`, property-service down or timing out 503 `DOWNSTREAM_UNAVAILABLE`, other property-service failures 502 `DOWNSTREAM_ERROR`. If the second step of a flow fails, the first one is rolled back (compensation), since no remote call runs inside a DB transaction.
 
 The `/admin/contracts` page offers create, activate and terminate, and needs a login like the other admin pages.
+
+## Lab 04: asynchronous messaging with RabbitMQ
+
+Business flow: when an admin activates or terminates a contract, **rental-service** (producer) publishes an event; **billing-service** (consumer) reacts without rental waiting for it.
+
+| Item | Value |
+|---|---|
+| Exchange | `bhms.events` (topic, durable) |
+| Routing keys | `contract.activated`, `contract.terminated` |
+| Queues | `billing.contract-activated`, `billing.contract-terminated` (each with `<queue>.dlq` via `bhms.events.dlx`) |
+| Message | `EventEnvelope<ContractEventPayload>` as JSON (record DTOs in `common-lib`) |
+| Result | activated: deposit invoice `DEP-<contractNo>` (status ISSUED); terminated: unpaid deposit invoice becomes CANCELLED |
+
+Rules implemented: the event is published only after the contract change is committed; the consumer is idempotent (`processed_events` + unique `(contract_id, type)`); invalid data (missing fields, negative deposit, unreadable JSON) is rejected without requeue and ends in the DLQ; other errors are retried 3 times, then dead-lettered. RabbitMQ is the broker from `infra/docker-compose.yml` (UI at http://localhost:15672, credentials from `infra/.env`).
+
+Run (RabbitMQ and both services up, sample data loaded):
+
+```bash
+curl -X POST http://localhost:8083/api/v1/contracts/<draftContractId>/activate
+curl http://localhost:8084/api/v1/invoices          # deposit invoice appears
+curl -X POST http://localhost:8083/api/v1/contracts/<id>/terminate
+```
+
+Test cases from the handout:
+1. Consumer running: the invoice is created within a moment.
+2. Consumer stopped: start billing-service with `BILLING_LISTENER_AUTO_STARTUP=false`, activate a contract, then check `billing.contract-activated` in the RabbitMQ UI: Ready = 1.
+3. Consumer back: restart billing-service normally; Ready drops to 0 and the invoice appears.
+4. Many requests: activate several contracts quickly and watch Ready/Unacked (prefetch = 1).
+5. Invalid data: in the RabbitMQ UI publish a message with a negative `depositAmount` (or non-JSON body) to `bhms.events` with routing key `contract.activated`; it lands in `billing.contract-activated.dlq`.
+
+Not done on purpose: the `@Async` / `AsyncDemoController` demo (a teaching exercise that does not belong in the real services), and an outbox table (if RabbitMQ is down at publish time the event is logged and lost).
