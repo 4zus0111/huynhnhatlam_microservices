@@ -99,3 +99,25 @@ curl -s $H -X POST localhost:8083/api/v1/contracts -d '{"roomId":"<roomId>","pri
 Expected checks: duplicate code or ID number returns 409, invalid body returns 400 with field details, an overlapping period returns 409 `CONTRACT_OVERLAP`, and stopping property-service makes contract creation return 503 `DOWNSTREAM_UNAVAILABLE`. Deletes are soft: the row stays with `deleted_at` set.
 
 The `/admin/properties` page needs a login, which arrives with the identity phase.
+
+## Lab 03: activate and terminate contracts across services
+
+Load the optional sample data (after both services ran once so Flyway created the tables):
+
+```bash
+psql -U "$POSTGRES_USER" -d property_db -f database/property_db_sample.sql
+psql -U "$POSTGRES_USER" -d rental_db -f database/rental_db_sample.sql
+```
+
+Business flow (rental-service coordinates, property-service owns room status):
+
+```bash
+# DRAFT -> ACTIVE: room AVAILABLE -> OCCUPIED in property-service first
+curl -X POST http://localhost:8083/api/v1/contracts/<contractId>/activate
+# ACTIVE -> TERMINATED: room OCCUPIED -> AVAILABLE
+curl -X POST http://localhost:8083/api/v1/contracts/<contractId>/terminate
+```
+
+Error mapping: unknown room 404 `ROOM_NOT_FOUND`, room not free 409 `ROOM_NOT_AVAILABLE`, wrong contract state 409 `CONTRACT_INVALID_STATE`, property-service down or timing out 503 `DOWNSTREAM_UNAVAILABLE`, other property-service failures 502 `DOWNSTREAM_ERROR`. If the second step of a flow fails, the first one is rolled back (compensation), since no remote call runs inside a DB transaction.
+
+The `/admin/contracts` page offers create, activate and terminate, and needs a login like the other admin pages.
